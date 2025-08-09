@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Theory Construction</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .step-card {
+            transition: all 0.3s ease-in-out;
+            transform: translateY(20px);
+            opacity: 0;
+            display: none;
+        }
+        .step-card.active {
+            transform: translateY(0);
+            opacity: 1;
+            display: block;
+        }
+        .option-btn {
+            transition: all 0.2s ease;
+        }
+        .option-btn.correct {
+            background-color: #10b981 !important;
+            color: white !important;
+            border-color: #059669;
+        }
+        .option-btn.incorrect {
+            background-color: #ef4444 !important;
+            color: white !important;
+            border-color: #dc2626;
+        }
+        .feedback {
+            display: none;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+        .feedback.show {
+            display: block;
+        }
+        .drop-zone {
+            border: 2px dashed #9ca3af;
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            transition: background-color 0.2s ease;
+        }
+        .drop-zone.over {
+            background-color: #e0e7ff;
+        }
+        .drag-item {
+            cursor: grab;
+            user-select: none;
+        }
+        .drag-item.dropped {
+            background-color: #a5b4fc;
+            cursor: not-allowed;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 4px solid #3498db;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 1rem auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl mx-auto">
+        
+        <!-- Step 1: Welcome & Observation -->
+        <div id="step-1" class="step-card active bg-white p-8 rounded-xl shadow-lg">
+            <h1 id="exercise-title" class="text-3xl font-bold text-indigo-600 mb-2"></h1>
+            <div id="dynamic-info" class="text-sm text-gray-500 mb-6 border-b pb-4"></div>
+            <p id="exercise-intro" class="text-gray-600 mb-6"></p>
+            <div class="bg-indigo-50 border-l-4 border-indigo-500 p-4 rounded-r-lg">
+                <p class="font-semibold">The Observation:</p>
+                <p id="observation-text"></p>
+                <p class="mt-4 font-semibold">The Puzzle:</p>
+                <p id="puzzle-text"></p>
+            </div>
+            <button onclick="nextStep(2)" class="mt-8 w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-transform transform hover:scale-105">
+                Start Investigating &rarr;
+            </button>
+        </div>
+
+        <!-- Step 2: Hypotheses & Refinement -->
+        <div id="step-2" class="step-card bg-white p-8 rounded-xl shadow-lg">
+            <h2 id="step2-title" class="text-2xl font-bold text-indigo-600 mb-2"></h2>
+            
+            <!-- Sub-step 2.1: Initial Idea -->
+            <div id="sub-step-2-1">
+                <p class="text-gray-600 mb-4">Based on the puzzle, what is your initial explanation?</p>
+                <textarea id="user-idea-1" class="w-full p-3 mt-1 mb-3 border-2 border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition" rows="4" placeholder="My first idea is that..."></textarea>
+                <p id="idea-error-1" class="text-red-500 text-sm mt-2 hidden">Please write down your idea before continuing.</p>
+                <button onclick="handleHypothesis(1)" class="mt-4 w-full bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700">Submit & Get Feedback</button>
+            </div>
+
+            <!-- Sub-step 2.2: Refine 1 -->
+            <div id="sub-step-2-2" class="hidden">
+                <p class="text-gray-600 mb-2">Your current idea:</p>
+                <div class="bg-gray-100 p-4 rounded-lg mb-4 italic">"<span id="idea-display-1"></span>"</div>
+                <p class="text-gray-600 mb-2 font-semibold">AI Feedback:</p>
+                <div id="ai-feedback-1-container" class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg mb-4"><div class="loader"></div><p id="ai-feedback-1"></p></div>
+                <p class="text-gray-600 mb-4">Based on the feedback, how would you refine your idea?</p>
+                <textarea id="user-idea-2" class="w-full p-3 mt-1 mb-3 border-2 border-gray-300 rounded-lg" rows="4"></textarea>
+                <p id="idea-error-2" class="text-red-500 text-sm mt-2 hidden">Please refine your idea.</p>
+                <button onclick="handleHypothesis(2)" class="mt-4 w-full bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700">Submit Refinement & Get More Feedback</button>
+            </div>
+
+            <!-- Sub-step 2.3: Refine 2 -->
+            <div id="sub-step-2-3" class="hidden">
+                <p class="text-gray-600 mb-2">Your refined idea:</p>
+                <div class="bg-gray-100 p-4 rounded-lg mb-4 italic">"<span id="idea-display-2"></span>"</div>
+                <p class="text-gray-600 mb-2 font-semibold">AI Feedback:</p>
+                <div id="ai-feedback-2-container" class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg mb-4"><div class="loader"></div><p id="ai-feedback-2"></p></div>
+                <p class="text-gray-600 mb-4">This is your final chance to refine your idea before getting new evidence.</p>
+                <textarea id="user-idea-3" class="w-full p-3 mt-1 mb-3 border-2 border-gray-300 rounded-lg" rows="4"></textarea>
+                <p id="idea-error-3" class="text-red-500 text-sm mt-2 hidden">Please refine your idea.</p>
+                <button onclick="handleHypothesis(3)" class="mt-4 w-full bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700">Submit Final Refinement</button>
+            </div>
+            
+            <!-- Sub-step 2.4: New Evidence -->
+            <div id="sub-step-2-4" class="hidden">
+                <p class="text-gray-600 mb-2">Your final idea based on the first observation:</p>
+                <div class="bg-gray-100 p-4 rounded-lg mb-4 italic">"<span id="idea-display-3"></span>"</div>
+                 <p class="text-gray-600 mb-2 font-semibold">AI Feedback:</p>
+                <div id="ai-feedback-3-container" class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg mb-4"><div class="loader"></div><p id="ai-feedback-3"></p></div>
+                <p class="text-gray-600 mb-4">Now, consider this **new piece of evidence**:</p>
+                 <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r-lg mb-4">
+                    <p class="font-semibold">New Observation:</p>
+                    <p id="new-observation-text"></p>
+                 </div>
+                 <p class="text-gray-600 mb-4" id="reevaluation-prompt"></p>
+                 <textarea id="user-idea-4" class="w-full p-3 mt-1 border-2 border-gray-300 rounded-lg" rows="4"></textarea>
+                 <p id="idea-error-4" class="text-red-500 text-sm mt-2 hidden">Please write your new explanation.</p>
+                 <button onclick="handleHypothesis(4)" class="mt-4 w-full bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700">Submit New Explanation & Get Feedback</button>
+            </div>
+            
+            <!-- Sub-step 2.5: Refine Combined 1 -->
+            <div id="sub-step-2-5" class="hidden">
+                <p class="text-gray-600 mb-2">Your explanation for all evidence:</p>
+                <div class="bg-gray-100 p-4 rounded-lg mb-4 italic">"<span id="idea-display-4"></span>"</div>
+                <p class="text-gray-600 mb-2 font-semibold">AI Feedback:</p>
+                <div id="ai-feedback-4-container" class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg mb-4"><div class="loader"></div><p id="ai-feedback-4"></p></div>
+                <p class="text-gray-600 mb-4">Based on the feedback, how would you refine your combined explanation?</p>
+                <textarea id="user-idea-5" class="w-full p-3 mt-1 mb-3 border-2 border-gray-300 rounded-lg" rows="4"></textarea>
+                <p id="idea-error-5" class="text-red-500 text-sm mt-2 hidden">Please refine your idea.</p>
+                <button onclick="handleHypothesis(5)" class="mt-4 w-full bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700">Submit Refinement & Get More Feedback</button>
+            </div>
+
+            <!-- Sub-step 2.6: Refine Combined 2 -->
+            <div id="sub-step-2-6" class="hidden">
+                <p class="text-gray-600 mb-2">Your refined explanation:</p>
+                <div class="bg-gray-100 p-4 rounded-lg mb-4 italic">"<span id="idea-display-5"></span>"</div>
+                <p class="text-gray-600 mb-2 font-semibold">AI Feedback:</p>
+                <div id="ai-feedback-5-container" class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg mb-4"><div class="loader"></div><p id="ai-feedback-5"></p></div>
+                <p class="text-gray-600 mb-4">This is your final chance to refine your explanation for all the evidence.</p>
+                <textarea id="user-idea-6" class="w-full p-3 mt-1 mb-3 border-2 border-gray-300 rounded-lg" rows="4"></textarea>
+                <p id="idea-error-6" class="text-red-500 text-sm mt-2 hidden">Please refine your idea.</p>
+                <button onclick="handleHypothesis(6)" class="mt-4 w-full bg-green-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-green-700">Submit Final Explanation</button>
+            </div>
+
+            <!-- Sub-step 2.7: Final Feedback -->
+            <div id="sub-step-2-7" class="hidden">
+                 <p class="text-gray-600 mb-2">Here is your final, most refined explanation:</p>
+                 <div class="bg-gray-100 p-4 rounded-lg mb-4 italic">"<span id="idea-display-6"></span>"</div>
+                 <p class="text-gray-600 mb-2 font-semibold">Final AI Feedback:</p>
+                 <div id="ai-feedback-6-container" class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg mb-4">
+                    <div class="loader"></div>
+                    <p id="ai-feedback-6"></p>
+                 </div>
+                 <button onclick="nextStep(4)" class="mt-4 w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-700">Proceed to Data Analysis &rarr;</button>
+            </div>
+        </div>
+        
+        <!-- Step 4: Analyze Data -->
+        <div id="step-4" class="step-card bg-white p-8 rounded-xl shadow-lg">
+            <h2 class="text-2xl font-bold text-indigo-600 mb-2">Step 2: Analyze the Data</h2>
+            <p class="text-gray-600 mb-6">Excellent work refining your ideas. Now let's see how they hold up against experimental data. Here's a graph of the results from a relevant experiment.</p>
+            <div class="w-full bg-gray-50 p-4 rounded-lg">
+                <svg id="cooling-chart" viewBox="0 0 500 300"></svg>
+            </div>
+            <div class="mt-6">
+                 <p class="font-semibold mb-2">Based on the graph, which of these general scientific principles is most strongly supported as the MAIN reason for the phenomenon?</p>
+                 <div id="q4-options" class="grid grid-cols-1 gap-3"></div>
+                <p id="q4-feedback" class="feedback text-green-600"></p>
+            </div>
+            <button onclick="nextStep(5)" class="mt-8 w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-transform transform hover:scale-105">
+                Build the Theory &rarr;
+            </button>
+        </div>
+        
+        <!-- Step 5: Build Theory -->
+        <div id="step-5" class="step-card bg-white p-8 rounded-xl shadow-lg">
+            <h2 class="text-2xl font-bold text-indigo-600 mb-2">Step 3: Construct the Theory</h2>
+            <p class="text-gray-600 mb-6">A theory combines all our findings into one strong explanation. Drag the words below to complete the theory.</p>
+            
+            <div id="theory-container" class="bg-indigo-50 p-4 rounded-lg text-lg leading-relaxed"></div>
+
+            <div id="drag-words-container" class="mt-6 flex flex-wrap gap-3 justify-center bg-gray-100 p-4 rounded-lg"></div>
+            <div id="theory-feedback" class="mt-4 text-center text-green-600 font-bold text-xl hidden">
+                🎉 Excellent! You've constructed a scientific theory! 🎉
+            </div>
+
+            <button onclick="nextStep(6)" class="mt-8 w-full bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-700">Finish Exercise</button>
+        </div>
+
+        <!-- Step 6: Congratulations & End -->
+        <div id="step-6" class="step-card bg-white p-8 rounded-xl shadow-lg text-center">
+            <h2 class="text-3xl font-bold text-green-600 mb-4">Congratulations!</h2>
+            <p class="text-gray-700 text-lg mb-6">You have successfully worked through the entire process of scientific theory construction, from observation to a final theory. This is a fantastic effort!</p>
+            <p class="text-gray-600 mb-8">Would you like to try another puzzle?</p>
+            <div class="flex justify-center gap-4">
+                <button onclick="restart()" class="w-1/2 bg-indigo-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-transform transform hover:scale-105">
+                    Yes, Another Puzzle!
+                </button>
+                <button onclick="endSession()" class="w-1/2 bg-gray-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-transform transform hover:scale-105">
+                    No, I'm Done
+                </button>
+            </div>
+            <p id="goodbye-message" class="mt-8 text-gray-500 hidden">Great work today. Goodbye!</p>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA POOL OF EXERCISES ---
+        const exercises = [
+            // Exercise 1: Coffee
+            {
+                title: "The Case of the Cooling Coffee ☕",
+                intro: "Let's learn how to build a scientific theory using a familiar example.",
+                observation: "A hot tumbler of filter coffee will eventually cool down.",
+                puzzle: "Why does pouring the coffee back and forth into a wide *davara* make it cool so much faster, even on a humid morning?",
+                new_observation: "You notice that even without pouring, simply blowing air across the surface of the coffee in the tumbler also makes it cool much faster.",
+                reevaluation_prompt: "Does this new observation support or challenge your initial ideas? How does the effect of 'blowing' relate to the effect of 'pouring'? Write a single explanation that accounts for all the evidence.",
+                hypotheses: [ 
+                    { id: 'a', title: "The 'Air Mixing' Principle", correct: false },
+                    { id: 'b', title: "The 'Surface Evaporation' Principle", correct: true },
+                    { id: 'c', title: "The 'Conduction' Principle", correct: false }
+                ],
+                q4_feedback: "Correct! Even with humidity, the huge impact of the wide davara (more surface area) and blowing/pouring (clearing vapor) points to evaporation as the key factor.",
+                theory_sentence: `The cooling of coffee is a complex process. A major amount of heat is lost from the surface through <span id="drop1" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>. This process is accelerated by increasing the <span id="drop2" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> or the <span id="drop3" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> across the liquid.`,
+                drag_words: ["evaporation", "airflow", "surface area", "conduction"],
+                correct_mapping: { drop1: "evaporation", drop2: "surface area", drop3: "airflow" },
+                chart_legend: ['Control (Tumbler)', 'Wide Davara', 'Pouring/Blowing']
+            },
+            // Exercise 2: Ship
+            {
+                title: "The Case of the Floating Ship ⚓",
+                intro: "Let's investigate a classic physics puzzle about why things float.",
+                observation: "A small, solid iron nail will sink in water.",
+                puzzle: "Why does a massive ship, made of thousands of tons of iron and steel, float on the very same water?",
+                new_observation: "If you take a block of clay that sinks, you can reshape it into a hollow bowl that floats.",
+                reevaluation_prompt: "This new observation shows that the *material* itself isn't the only thing that matters. Write a single explanation that accounts for both the sinking nail and the floating clay bowl.",
+                hypotheses: [
+                    { id: 'a', title: "The 'Buoyancy' Principle", correct: true },
+                    { id: 'b', title: "The 'Material Density' Principle", correct: false },
+                    { id: 'c', title: "The 'Surface Tension' Principle", correct: false }
+                ],
+                q4_feedback: "Correct! The data shows that shaping the material to be hollow and displace more water is the key factor, which supports the 'Buoyancy' principle.",
+                theory_sentence: `An object floats if its shape <span id="drop1" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> a volume of water with a weight equal to or greater than the object's own weight. This upward force is called <span id="drop2" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>. An object's average <span id="drop3" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> determines if it sinks or floats.`,
+                drag_words: ["displaces", "buoyancy", "density", "gravity"],
+                correct_mapping: { drop1: "displaces", drop2: "buoyancy", drop3: "density" },
+                chart_legend: ['Solid Nail (Sinks)', 'Hollow Shape (Floats)', 'Large Ship (Floats)']
+            },
+            // Exercise 3: Seed
+            {
+                title: "The Case of the Sprouting Seed 🌱",
+                intro: "Let's explore the biological puzzle of how a tiny seed knows which way to grow.",
+                observation: "When you plant a seed in soil, the shoot always grows up and the roots always grow down.",
+                puzzle: "How does the seed 'know' which way is up and which is down, even when it's in complete darkness underground?",
+                new_observation: "If you grow a seed in a slowly rotating container, the root and shoot don't grow straight; they become confused and grow in spirals.",
+                reevaluation_prompt: "This new observation suggests the plant is responding to a constant directional force. Write a single explanation that accounts for both normal and rotating growth.",
+                hypotheses: [
+                    { id: 'a', title: "The 'Phototropism' (Light Seeking) Principle", correct: false },
+                    { id: 'b', title: "The 'Hydrotropism' (Water Seeking) Principle", correct: false },
+                    { id: 'c', title: "The 'Gravitropism' (Gravity Sensing) Principle", correct: true }
+                ],
+                q4_feedback: "Correct! The graph shows that no matter how you orient the seed, the shoot always turns to grow 'up' and the roots 'down', which strongly supports the Gravity Sensing principle.",
+                theory_sentence: `Plants exhibit a response called <span id="drop1" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>. Specialized cells within the plant can sense the pull of <span id="drop2" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>, causing the shoot to grow away from it and the roots to grow towards it.`,
+                drag_words: ["gravitropism", "gravity", "photosynthesis", "light"],
+                correct_mapping: { drop1: "gravitropism", drop2: "gravity" },
+                chart_legend: ['Shoot (Grows Up)', 'Root (Grows Down)', 'Sideways Seed (Corrects)']
+            },
+            // Exercise 4: Pressure Cooker
+            {
+                title: "The Case of the Speedy Cooker 🍲",
+                intro: "Let's uncover the secret behind one of the most useful kitchen tools.",
+                observation: "Food like dal or potatoes cooks much faster in a pressure cooker than in an open pot.",
+                puzzle: "How does trapping steam inside a sealed pot make the cooking process so much quicker?",
+                new_observation: "When cooking in the mountains (at high altitude), it takes *longer* to cook food in an open pot than it does at sea level.",
+                reevaluation_prompt: "This new evidence tells us that the surrounding air pressure matters. Write a single explanation that accounts for both fast cooking in a sealed pot and slow cooking on a mountain.",
+                hypotheses: [
+                    { id: 'a', title: "The 'Insulation' Principle", correct: false },
+                    { id: 'b', title: "The 'Pressure-Temperature' Principle", correct: true },
+                    { id: 'c', title: "The 'Steam Chemistry' Principle", correct: false }
+                ],
+                q4_feedback: "Correct! The data clearly shows that when pressure is high, the temperature goes above 100°C and cooking time plummets. This supports the Pressure-Temperature principle.",
+                theory_sentence: `By sealing the pot, the buildup of steam increases the internal <span id="drop1" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>. This in turn raises the <span id="drop2" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> of the water inside, allowing it to reach a much higher <span id="drop3" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> and cook food faster.`,
+                drag_words: ["pressure", "boiling point", "temperature", "steam"],
+                correct_mapping: { drop1: "pressure", drop2: "boiling point", drop3: "temperature" },
+                chart_legend: ['Open Pot (100°C)', 'Sealed Pot (120°C)', 'Cooking Time']
+            },
+            // Exercise 5: Curd
+            {
+                title: "The Case of the Summer Curd 🥛",
+                intro: "Let's investigate a common biological process from our own kitchens.",
+                observation: "A bowl of milk with a little starter curd (dahi) added turns into a full bowl of curd.",
+                puzzle: "Why does this process happen in just a few hours on a hot summer day but take all night during a cool winter?",
+                new_observation: "If you boil the milk and the starter curd together before trying to set it, it will never turn into curd, no matter how warm it is.",
+                reevaluation_prompt: "This new fact suggests that something 'alive' in the starter is responsible for the process, and that this 'something' can be destroyed by heat. Write a single explanation that accounts for both the temperature difference and the boiling effect.",
+                hypotheses: [
+                    { id: 'a', title: "The 'Bacterial Fermentation' Principle", correct: true },
+                    { id: 'b', title: "The 'Evaporation' Principle", correct: false },
+                    { id: 'c', title: "The 'Sunlight Energy' Principle", correct: false }
+                ],
+                q4_feedback: "Correct! The graph shows a dramatic decrease in setting time as the temperature rises, which strongly supports the bacterial fermentation principle.",
+                theory_sentence: `Curd setting is a process of <span id="drop1" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> driven by live <span id="drop2" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>. The rate of this process is highly dependent on <span id="drop3" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>, as the organisms multiply much faster in warmer conditions.`,
+                drag_words: ["fermentation", "bacteria", "temperature", "enzymes"],
+                correct_mapping: { drop1: "fermentation", drop2: "bacteria", drop3: "temperature" },
+                chart_legend: ['In Fridge (No Set)', 'Winter Temp (Slow)', 'Summer Temp (Fast)']
+            },
+            // Exercise 6: Cricket Ball
+            {
+                title: "The Case of the Swinging Cricket Ball 🏏",
+                intro: "Let's explore the fascinating physics behind a fast bowler's greatest weapon.",
+                observation: "A fast bowler can make a new cricket ball curve or 'swing' in the air.",
+                puzzle: "How can a ball, thrown straight, change its path mid-air without being touched?",
+                new_observation: "This effect works best with a new, hard ball and almost disappears with an old, soft, fuzzy tennis ball, even if you shine one side.",
+                reevaluation_prompt: "This new evidence suggests that the way air flows over the surface is critical. Write a single explanation that accounts for why a new ball swings but an old tennis ball doesn't.",
+                hypotheses: [
+                    { id: 'a', title: "The 'Aerodynamic Pressure' Principle", correct: true },
+                    { id: 'b', title: "The 'Magnus Effect' (Spin) Principle", correct: false },
+                    { id: 'c', title: "The 'Seam Deflection' Principle", correct: false }
+                ],
+                q4_feedback: "Correct! The data shows that only the ball with one rough and one shiny side swings significantly, supporting the Air Pressure principle.",
+                theory_sentence: `Swing bowling is achieved by creating a difference in <span id="drop1" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> on opposite sides of the ball. This is done by maintaining a different <span id="drop2" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> texture on each half, which results in a net <span id="drop3" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> difference that pushes the ball sideways.`,
+                drag_words: ["airflow", "surface", "pressure", "speed"],
+                correct_mapping: { drop1: "airflow", drop2: "surface", drop3: "pressure" },
+                chart_legend: ['Smooth Ball (No Swing)', 'Rough Ball (No Swing)', 'Swing Ball (Swings)']
+            },
+            // Exercise 7: Desert Cooler
+            {
+                title: "The Case of the Cooling Cooler 🌬️",
+                intro: "Let's understand how a desert cooler works its magic on a hot, dry day.",
+                observation: "A desert cooler blows cool, moist air into a room.",
+                puzzle: "How does a simple box with a fan and wet pads produce air that is colder than the outside air, without using any refrigerant like an AC?",
+                new_observation: "A desert cooler works extremely well in a dry city like Jodhpur, but is almost useless in a humid coastal city like Mumbai.",
+                reevaluation_prompt: "This new evidence shows the amount of moisture already in the air is a critical factor. Write a single explanation that accounts for why the cooler works in a dry place but not a humid one.",
+                hypotheses: [
+                    { id: 'a', title: "The 'Water Temperature' Principle", correct: false },
+                    { id: 'b', title: "The 'Evaporative Cooling' Principle", correct: true },
+                    { id: 'c', title: "The 'Air Filtering' Principle", correct: false }
+                ],
+                q4_feedback: "Correct! The graph shows a significant temperature drop only when the pads are wet, proving that evaporative cooling is the key principle.",
+                theory_sentence: `Desert coolers work by the principle of <span id="drop1" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>. This process uses <span id="drop2" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> from the air to change water into vapor, thereby reducing the air's <span id="drop3"_class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>.`,
+                drag_words: ["evaporation", "energy", "temperature", "humidity"],
+                correct_mapping: { drop1: "evaporation", drop2: "energy", drop3: "temperature" },
+                chart_legend: ['Outside Air', 'Fan Only (Dry)', 'Cooler (Wet)']
+            },
+            // Exercise 8: Twinkling Stars
+            {
+                title: "The Case of the Twinkling Stars ✨",
+                intro: "Let's solve a celestial mystery you can see on any clear night.",
+                observation: "On a clear night, stars appear to twinkle and flicker.",
+                puzzle: "Why do stars twinkle, but planets (like Venus or Jupiter), which are also points of light in the sky, shine with a steady light?",
+                new_observation: "When viewed from a space telescope (above the atmosphere), neither stars nor planets twinkle. They all shine with a steady light.",
+                reevaluation_prompt: "This crucial piece of evidence tells you that the twinkling has nothing to do with the star itself, but everything to do with our viewpoint. Write a single explanation that accounts for all three observations (twinkling star, steady planet, steady star from space).",
+                hypotheses: [
+                    { id: 'a', title: "The 'Atmospheric Refraction' Principle", correct: true },
+                    { id: 'b', title: "The 'Stellar Fluctuation' Principle", correct: false },
+                    { id: 'c', title: "The 'Interstellar Dust' Principle", correct: false }
+                ],
+                q4_feedback: "Correct! The data shows that stars only twinkle when viewed through the atmosphere, which supports the Atmospheric Refraction principle.",
+                theory_sentence: `Twinkling is caused by the light from a distant <span id="drop1" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> undergoing <span id="drop2" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> as it passes through Earth's turbulent <span id="drop3" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>.`,
+                drag_words: ["point source", "refraction", "atmosphere", "disk"],
+                correct_mapping: { drop1: "point source", drop2: "refraction", drop3: "atmosphere" },
+                chart_legend: ['Planet (Steady)', 'Star from Ground (Twinkles)', 'Star from Space (Steady)']
+            },
+            // Exercise 9: Rust
+            {
+                title: "The Case of the Rusty Gate ⛓️",
+                intro: "Let's investigate why some things decay faster in different places.",
+                observation: "An iron gate will rust over time when exposed to air and water.",
+                puzzle: "Why does the same iron gate rust much, much faster if it's located in a coastal city like Chennai compared to a dry inland city like Delhi?",
+                new_observation: "If you place an iron nail in a glass of pure, distilled water, it rusts very slowly. If you place another nail in a glass of salt water, it rusts very quickly.",
+                reevaluation_prompt: "This new observation isolates one specific variable from the 'coastal air' idea. Write a single explanation that accounts for why rust happens, and why it's faster in coastal cities.",
+                hypotheses: [
+                    { id: 'a', title: "The 'Humidity' Principle", correct: false },
+                    { id: 'b', title: "The 'Catalysis' Principle", correct: true },
+                    { id: 'c', title: "The 'Acid Rain' Principle", correct: false }
+                ],
+                q4_feedback: "Correct! The graph shows that salt water causes a dramatically faster rate of rusting, supporting the Catalysis principle.",
+                theory_sentence: `Rusting is a chemical reaction called <span id="drop1" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>. While it requires water and air, its speed is greatly increased by the presence of a <span id="drop2" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>, such as the <span id="drop3" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> found in coastal air.`,
+                drag_words: ["oxidation", "catalyst", "salt", "moisture"],
+                correct_mapping: { drop1: "oxidation", drop2: "catalyst", drop3: "salt" },
+                chart_legend: ['Dry Air (No Rust)', 'Pure Water (Slow Rust)', 'Salt Water (Fast Rust)']
+            },
+            // Exercise 10: Touch-Me-Not
+            {
+                title: "The Case of the Shy Plant (Thottavadi) 🌿",
+                intro: "Let's explore how some plants can move without any muscles.",
+                observation: "When you touch the leaves of a 'Touch-Me-Not' plant (Mimosa pudica), they rapidly fold inwards.",
+                puzzle: "How does the plant move its leaves so quickly in response to a touch?",
+                new_observation: "A few minutes after folding, the leaves slowly open up again, even if you don't touch them.",
+                reevaluation_prompt: "This shows that the process is reversible and the plant can 'reset' itself. Write a single explanation that accounts for both the rapid folding and the slow unfolding.",
+                hypotheses: [
+                    { id: 'a', title: "The 'Electrical Signal' Principle", correct: false },
+                    { id: 'b', title: "The 'Turgor Pressure' Principle", correct: true },
+                    { id: 'c', title: "The 'Chemical Reaction' Principle", correct: false }
+                ],
+                q4_feedback: "Correct! The data shows that a well-watered plant responds quickly while a wilted one does not, which strongly supports the Turgor Pressure principle.",
+                theory_sentence: `The rapid movement of the Mimosa plant is caused by a sudden change in <span id="drop1" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> within specialized structures at the base of the leaves called <span id="drop2" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span>. A touch stimulus causes <span id="drop3" class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)"></span> to rush out of these cells, making them limp and causing the leaf to fold.`,
+                drag_words: ["turgor pressure", "pulvini", "water", "cells"],
+                correct_mapping: { drop1: "turgor pressure", drop2: "pulvini", drop3: "water" },
+                chart_legend: ['Untouched Leaf', 'Touched (Folds)', 'Wilted (No Response)']
+            }
+        ];
+
+        let chosenExercise;
+        let correctDrops = 0;
+
+        // --- DYNAMIC CONTENT SCRIPT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Randomly select an exercise
+            const exerciseIndex = Math.floor(Math.random() * exercises.length);
+            chosenExercise = exercises[exerciseIndex];
+
+            // 2. Populate the page with the chosen exercise's content
+            document.getElementById('exercise-title').textContent = chosenExercise.title;
+            document.getElementById('exercise-intro').textContent = chosenExercise.intro;
+            document.getElementById('observation-text').textContent = chosenExercise.observation;
+            document.getElementById('puzzle-text').innerHTML = chosenExercise.puzzle;
+            document.getElementById('new-observation-text').textContent = chosenExercise.new_observation;
+            document.getElementById('reevaluation-prompt').textContent = chosenExercise.reevaluation_prompt;
+
+            // Populate Q4 (Analysis)
+            const q4Container = document.getElementById('q4-options');
+            q4Container.innerHTML = '';
+            chosenExercise.hypotheses.forEach(hypo => {
+                q4Container.innerHTML += `<button class="option-btn border-2 p-3 rounded-lg text-left" onclick="checkAnswer('q4', ${hypo.correct}, this)">${hypo.title}</button>`;
+            });
+            document.getElementById('q4-feedback').textContent = chosenExercise.q4_feedback;
+
+            // Populate Theory Builder
+            document.getElementById('theory-container').innerHTML = chosenExercise.theory_sentence;
+            const dragWordsContainer = document.getElementById('drag-words-container');
+            dragWordsContainer.innerHTML = '';
+            chosenExercise.drag_words.forEach((word, index) => {
+                dragWordsContainer.innerHTML += `<span id="drag${index+1}" draggable="true" ondragstart="drag(event)" data-value="${word}" class="drag-item bg-indigo-200 text-indigo-800 font-semibold py-1 px-3 rounded-full">${word}</span>`;
+            });
+
+
+            // Set dynamic date/time
+            const dynamicInfoEl = document.getElementById('dynamic-info');
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            dynamicInfoEl.textContent = `Today's Date: ${now.toLocaleDateString(undefined, options)}`;
+            
+            // Set initial title for step 2
+            document.getElementById('step2-title').textContent = "Step 1: Propose & Refine Your Explanation";
+        });
+
+        // --- INTERACTIVE EXERCISE SCRIPT ---
+        let currentStep = 1;
+        
+        async function callAIFeedback(prompt, feedbackElementId) {
+            const feedbackContainer = document.getElementById(`${feedbackElementId}-container`);
+            const feedbackEl = document.getElementById(feedbackElementId);
+            const loader = feedbackContainer.querySelector('.loader');
+            
+            loader.style.display = 'block';
+            feedbackEl.textContent = '';
+
+            try {
+                let chatHistory = [];
+                chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+                const payload = { contents: chatHistory };
+                const apiKey = ""; 
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                
+                if (result.candidates && result.candidates.length > 0) {
+                    const text = result.candidates[0].content.parts[0].text;
+                    feedbackEl.textContent = text;
+                } else {
+                    feedbackEl.textContent = "Sorry, I couldn't generate feedback at this moment. Please proceed to the next step.";
+                }
+            } catch (error) {
+                console.error("Error fetching AI feedback:", error);
+                feedbackEl.textContent = "There was an error getting feedback. Please check your connection and try again.";
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        function handleHypothesis(stage) {
+            const currentIdeaEl = document.getElementById(`user-idea-${stage}`);
+            const currentIdea = currentIdeaEl.value;
+            const errorEl = document.getElementById(`idea-error-${stage}`);
+
+            if (currentIdea.trim() === "") {
+                errorEl.classList.remove('hidden');
+                return;
+            }
+            errorEl.classList.add('hidden');
+
+            const nextStage = stage + 1;
+            const currentSubStep = document.getElementById(`sub-step-2-${stage}`);
+            const nextSubStep = document.getElementById(`sub-step-2-${nextStage}`);
+
+            currentSubStep.classList.add('hidden');
+            nextSubStep.classList.remove('hidden');
+
+            document.getElementById(`idea-display-${stage}`).textContent = currentIdea;
+            if(document.getElementById(`user-idea-${nextStage}`)) {
+                document.getElementById(`user-idea-${nextStage}`).value = currentIdea;
+            }
+            
+            let prompt;
+            if (stage < 4) { // Initial idea and its first two refinements
+                document.getElementById('step2-title').textContent = `Step 1: Refining Your Idea (${stage}/3)`;
+                prompt = `A student is trying to explain the puzzle: "${chosenExercise.puzzle}". Their current explanation is: "${currentIdea}". Your task is to act as a Socratic tutor. **Do not provide any scientific facts or the correct answer.** Your ONLY job is to: 1. Briefly appreciate their line of thought. 2. Critically evaluate if their explanation logically explains the initial observation: "${chosenExercise.observation}". 3. To prompt deeper thinking, you can pose a hypothetical question related to their explanation. For example, if they say 'heat escapes', you could ask 'Does that mean a small cup of hot water would cool at the same rate as a large bucket?'. Keep the feedback encouraging, focused only on logical consistency, and concise (2-3 sentences).`;
+            } else { // Combined explanation and its refinements
+                document.getElementById('step2-title').textContent = `Step 1: Refining Your Combined Explanation (${stage-3}/3)`;
+                prompt = `A student was given an initial observation: "${chosenExercise.observation}" and a new piece of evidence: "${chosenExercise.new_observation}". Their combined explanation for ALL this evidence is: "${currentIdea}". Your task is to act as a Socratic science tutor. **Do not give the answer or any scientific terminology.** Your ONLY job is to evaluate if the student's explanation logically connects **both** the initial observation and the new evidence. If their logic is sound, affirm it. If it has a gap, point it out with a question. For example: 'That's a clever way to connect the ideas. Your explanation accounts for [evidence A], but does it also explain why [evidence B] occurs?' Keep the feedback focused purely on logical consistency and be very concise (2 sentences max).`;
+            }
+            
+            callAIFeedback(prompt, `ai-feedback-${stage}`);
+        }
+
+        function nextStep(step) {
+            const currentCard = document.getElementById(`step-${currentStep}`);
+            const nextCard = document.getElementById(`step-${step}`);
+
+            if (currentCard) currentCard.classList.remove('active');
+            if (nextCard) {
+                nextCard.classList.add('active');
+                currentStep = step;
+            }
+            
+            if (step === 4) {
+                drawChart();
+            }
+        }
+        
+        function checkAnswer(questionId, isCorrect, element) {
+            const options = document.getElementById(`${questionId}-options`).querySelectorAll('button');
+            options.forEach(btn => {
+                btn.disabled = true;
+                const onclickString = btn.getAttribute('onclick');
+                if (onclickString && onclickString.includes('true')) {
+                     btn.classList.add('correct');
+                }
+            });
+
+            const feedback = document.getElementById(`${questionId}-feedback`);
+            if (isCorrect) {
+                element.classList.add('correct');
+            } else {
+                element.classList.add('incorrect');
+            }
+            feedback.classList.add('show');
+        }
+
+        function drawChart() {
+            const svg = document.getElementById('cooling-chart');
+            svg.innerHTML = ''; // Clear previous chart
+            const width = 500;
+            const height = 300;
+            const margin = { top: 20, right: 20, bottom: 40, left: 50 };
+            const innerWidth = width - margin.left - margin.right;
+            const innerHeight = height - margin.top - margin.bottom;
+
+            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            g.setAttribute('transform', `translate(${margin.left},${margin.top})`);
+            svg.appendChild(g);
+
+            const data = {
+                control: [{x:0, y:90}, {x:2, y:80}, {x:4, y:72}, {x:6, y:66}, {x:8, y:62}, {x:10, y:59}],
+                condition2: [{x:0, y:90}, {x:2, y:65}, {x:4, y:50}, {x:6, y:42}, {x:8, y:38}, {x:10, y:35}],
+                condition3: [{x:0, y:90}, {x:2, y:55}, {x:4, y:40}, {x:6, y:34}, {x:8, y:31}, {x:10, y:29}]
+            };
+
+            const xScale = (x) => (x / 10) * innerWidth;
+            const yScale = (y) => innerHeight - ((y - 20) / 80) * innerHeight;
+
+            const xAxis = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            g.appendChild(xAxis);
+            for (let i = 0; i <= 10; i += 2) {
+                const tick = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                tick.setAttribute('transform', `translate(${xScale(i)}, ${innerHeight})`);
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('y2', '6');
+                line.setAttribute('stroke', 'currentColor');
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('y', '20');
+                text.setAttribute('text-anchor', 'middle');
+                text.textContent = i;
+                tick.appendChild(line);
+                tick.appendChild(text);
+                xAxis.appendChild(tick);
+            }
+            const xAxisLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            xAxisLabel.setAttribute('x', innerWidth / 2);
+            xAxisLabel.setAttribute('y', innerHeight + 35);
+            xAxisLabel.setAttribute('text-anchor', 'middle');
+            xAxisLabel.textContent = 'Time / Condition';
+            g.appendChild(xAxisLabel);
+
+            const yAxis = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            g.appendChild(yAxis);
+            for (let i = 20; i <= 100; i += 20) {
+                const tick = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                tick.setAttribute('transform', `translate(0, ${yScale(i)})`);
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x2', '-6');
+                line.setAttribute('stroke', 'currentColor');
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', '-10');
+                text.setAttribute('dy', '0.32em');
+                text.setAttribute('text-anchor', 'end');
+                text.textContent = i;
+                tick.appendChild(line);
+                tick.appendChild(text);
+                yAxis.appendChild(tick);
+            }
+            const yAxisLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            yAxisLabel.setAttribute('transform', 'rotate(-90)');
+            yAxisLabel.setAttribute('x', -innerHeight / 2);
+            yAxisLabel.setAttribute('y', -35);
+            yAxisLabel.setAttribute('text-anchor', 'middle');
+            yAxisLabel.innerHTML = 'Measured Value';
+            g.appendChild(yAxisLabel);
+
+            const createPath = (d, color) => {
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                const points = d.map(p => `${xScale(p.x)},${yScale(p.y)}`).join(' L ');
+                path.setAttribute('d', `M ${points}`);
+                path.setAttribute('fill', 'none');
+                path.setAttribute('stroke', color);
+                path.setAttribute('stroke-width', 3);
+                
+                const length = path.getTotalLength();
+                path.style.strokeDasharray = length;
+                path.style.strokeDashoffset = length;
+                path.style.transition = 'stroke-dashoffset 2s ease-in-out';
+                g.appendChild(path);
+                setTimeout(() => path.style.strokeDashoffset = 0, 100);
+            };
+
+            createPath(data.control, '#6b7280');
+            createPath(data.condition2, '#f59e0b');
+            createPath(data.condition3, '#3b82f6');
+            
+            const legendData = [
+                { color: '#6b7280', text: chosenExercise.chart_legend[0] },
+                { color: '#f59e0b', text: chosenExercise.chart_legend[1] },
+                { color: '#3b82f6', text: chosenExercise.chart_legend[2] }
+            ];
+            const legend = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            legend.setAttribute('transform', `translate(${innerWidth - 120}, 0)`);
+            g.appendChild(legend);
+            legendData.forEach((item, i) => {
+                const legendItem = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                legendItem.setAttribute('transform', `translate(0, ${i * 20})`);
+                const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                rect.setAttribute('width', 15);
+                rect.setAttribute('height', 15);
+                rect.setAttribute('fill', item.color);
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', 20);
+                text.setAttribute('y', 12);
+                text.style.fontSize = '12px';
+                text.textContent = item.text;
+                legendItem.appendChild(rect);
+                legendItem.appendChild(text);
+                legend.appendChild(legendItem);
+            });
+        }
+        
+        function allowDrop(ev) {
+            ev.preventDefault();
+            ev.target.classList.add('over');
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.id);
+        }
+        
+        function drop(ev) {
+            ev.preventDefault();
+            ev.target.classList.remove('over');
+            const data = ev.dataTransfer.getData("text");
+            const draggedElement = document.getElementById(data);
+            
+            if (ev.target.classList.contains('drop-zone') && ev.target.childElementCount === 0) {
+                if (chosenExercise.correct_mapping[ev.target.id] === draggedElement.dataset.value) {
+                    draggedElement.classList.add('dropped');
+                    draggedElement.draggable = false;
+                    ev.target.style.borderColor = "#10b981";
+                    ev.target.style.padding = "0";
+                    ev.target.appendChild(draggedElement);
+                    correctDrops++;
+                    if (correctDrops >= Object.keys(chosenExercise.correct_mapping).length) {
+                        document.getElementById('theory-feedback').classList.remove('hidden');
+                    }
+                } else {
+                     ev.target.style.borderColor = "#ef4444";
+                     setTimeout(() => ev.target.style.borderColor = "", 1000);
+                }
+            }
+        }
+
+        function restart() {
+            window.location.reload();
+        }
+
+        function endSession() {
+            document.getElementById('goodbye-message').classList.remove('hidden');
+            document.querySelector('#step-6 .flex').classList.add('hidden');
+        }
+
+    </script>
+
+</body>
+</html>
